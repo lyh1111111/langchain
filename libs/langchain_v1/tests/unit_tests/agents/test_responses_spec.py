@@ -106,7 +106,7 @@ def test_responses_integration_matrix(case: TestCase) -> None:
 
     for assertion in case.assertions_by_invocation:
 
-        def on_request(request: httpx.Request) -> None:
+        def on_request(*_args: Any, **_kwargs: Any) -> None:
             nonlocal llm_request_count
             llm_request_count += 1
 

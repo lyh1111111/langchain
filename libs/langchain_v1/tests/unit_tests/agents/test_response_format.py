@@ -11,7 +11,7 @@ from langchain_core.messages import AIMessage as CoreAIMessage
 from langchain_core.messages import BaseMessage, HumanMessage
 from langchain_core.runnables import Runnable
 from pydantic import BaseModel, Field
-from typing_extensions import TypedDict
+from typing_extensions import TypedDict, override
 
 from langchain.agents import create_agent
 from langchain.agents.structured_output import (
@@ -780,6 +780,7 @@ class TestDynamicModelWithResponseFormat:
         class CustomModel(GenericFakeChatModel):
             tool_bindings: list[Any] = []
 
+            @override
             def bind_tools(
                 self,
                 tools: Sequence[dict[str, Any] | type[BaseModel] | Callable | BaseTool],
@@ -812,7 +813,7 @@ class TestDynamicModelWithResponseFormat:
         # Track which model is checked for provider strategy support
         calls = []
 
-        def mock_supports_provider_strategy(model, tools) -> bool:
+        def mock_supports_provider_strategy(model, *_args: Any, **_kwargs: Any) -> bool:
             """Track which model is checked and return True for ProviderStrategy."""
             calls.append(model)
             return True

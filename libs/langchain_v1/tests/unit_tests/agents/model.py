@@ -19,6 +19,7 @@ from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_core.runnables import Runnable
 from langchain_core.tools import BaseTool
 from pydantic import BaseModel
+from typing_extensions import override
 
 StructuredResponseT = TypeVar("StructuredResponseT")
 
@@ -29,6 +30,7 @@ class FakeToolCallingModel(BaseChatModel, Generic[StructuredResponseT]):
     index: int = 0
     tool_style: Literal["openai", "anthropic"] = "openai"
 
+    @override
     def _generate(
         self,
         messages: list[BaseMessage],

@@ -6,6 +6,7 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, RemoveMessage, ToolMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 from langgraph.graph.message import REMOVE_ALL_MESSAGES
+from typing_extensions import override
 
 from langchain.agents.middleware.summarization import SummarizationMiddleware
 from tests.unit_tests.agents.model import FakeToolCallingModel
@@ -14,9 +15,11 @@ from tests.unit_tests.agents.model import FakeToolCallingModel
 class MockChatModel(BaseChatModel):
     """Mock chat model for testing."""
 
+    @override
     def invoke(self, prompt):  # type: ignore[no-untyped-def]
         return AIMessage(content="Generated summary")
 
+    @override
     def _generate(self, messages, **kwargs):  # type: ignore[no-untyped-def]
         return ChatResult(generations=[ChatGeneration(message=AIMessage(content="Summary"))])
 
@@ -28,6 +31,7 @@ class MockChatModel(BaseChatModel):
 class ProfileChatModel(BaseChatModel):
     """Mock chat model with profile for testing."""
 
+    @override
     def _generate(self, messages, **kwargs):  # type: ignore[no-untyped-def]
         return ChatResult(generations=[ChatGeneration(message=AIMessage(content="Summary"))])
 
@@ -82,7 +86,7 @@ def test_summarization_middleware_no_summarization_cases() -> None:
     assert result is None
 
     # Test when token count is below threshold
-    def mock_token_counter(messages):
+    def mock_token_counter(_messages):
         return 500  # Below threshold
 
     middleware.token_counter = mock_token_counter
@@ -139,10 +143,12 @@ def test_summarization_middleware_summary_creation() -> None:
 
     # Test error handling
     class ErrorModel(BaseChatModel):
+        @override
         def invoke(self, prompt):
             msg = "Model error"
             raise ValueError(msg)
 
+        @override
         def _generate(self, messages, **kwargs):
             return ChatResult(generations=[ChatGeneration(message=AIMessage(content="Summary"))])
 
@@ -357,7 +363,7 @@ def test_summarization_middleware_full_workflow() -> None:
         )
 
     # Mock high token count to trigger summarization
-    def mock_token_counter(messages):
+    def mock_token_counter(_messages):
         return 1500  # Above threshold
 
     middleware.token_counter = mock_token_counter
@@ -396,9 +402,11 @@ async def test_summarization_middleware_full_workflow_async() -> None:
     """Test SummarizationMiddleware complete summarization workflow."""
 
     class MockModel(BaseChatModel):
+        @override
         def _generate(self, messages, **kwargs):
             return ChatResult(generations=[ChatGeneration(message=AIMessage(content="Blep"))])
 
+        @override
         async def _agenerate(self, messages, **kwargs):
             return ChatResult(generations=[ChatGeneration(message=AIMessage(content="Blip"))])
 
@@ -411,7 +419,7 @@ async def test_summarization_middleware_full_workflow_async() -> None:
     )
 
     # Mock high token count to trigger summarization
-    def mock_token_counter(messages):
+    def mock_token_counter(_messages):
         return 1500  # Above threshold
 
     middleware.token_counter = mock_token_counter
@@ -524,7 +532,7 @@ def test_summarization_middleware_multiple_triggers() -> None:
     )
 
     # Mock token counter to return low count
-    def mock_low_tokens(messages):
+    def mock_low_tokens(_messages):
         return 100
 
     middleware.token_counter = mock_low_tokens
@@ -542,7 +550,7 @@ def test_summarization_middleware_multiple_triggers() -> None:
     assert result is not None
 
     # Test token trigger
-    def mock_high_tokens(messages):
+    def mock_high_tokens(_messages):
         return 600
 
     middleware.token_counter = mock_high_tokens
@@ -556,6 +564,7 @@ def test_summarization_middleware_profile_edge_cases() -> None:
     """Test profile retrieval with various edge cases."""
 
     class NoProfileModel(BaseChatModel):
+        @override
         def _generate(self, messages, **kwargs):
             return ChatResult(generations=[ChatGeneration(message=AIMessage(content="Summary"))])
 
@@ -568,6 +577,7 @@ def test_summarization_middleware_profile_edge_cases() -> None:
     assert middleware._get_profile_limits() is None
 
     class InvalidProfileModel(BaseChatModel):
+        @override
         def _generate(self, messages, **kwargs):
             return ChatResult(generations=[ChatGeneration(message=AIMessage(content="Summary"))])
 
@@ -584,6 +594,7 @@ def test_summarization_middleware_profile_edge_cases() -> None:
     assert middleware._get_profile_limits() is None
 
     class MissingTokensModel(BaseChatModel):
+        @override
         def _generate(self, messages, **kwargs):
             return ChatResult(generations=[ChatGeneration(message=AIMessage(content="Summary"))])
 
@@ -600,6 +611,7 @@ def test_summarization_middleware_profile_edge_cases() -> None:
     assert middleware._get_profile_limits() is None
 
     class InvalidTokenTypeModel(BaseChatModel):
+        @override
         def _generate(self, messages, **kwargs):
             return ChatResult(generations=[ChatGeneration(message=AIMessage(content="Summary"))])
 
@@ -621,7 +633,7 @@ def test_summarization_middleware_trim_messages_error_fallback() -> None:
     middleware = SummarizationMiddleware(model=MockChatModel(), trigger=("messages", 5))
 
     # Create a mock token counter that raises an exception
-    def failing_token_counter(messages):
+    def failing_token_counter(_messages):
         msg = "Token counting failed"
         raise ValueError(msg)
 
@@ -710,7 +722,7 @@ def test_summarization_middleware_zero_and_negative_target_tokens() -> None:
 
     # The trigger fraction calculation: int(1000 * 0.0001) = 0, but should be set to 1
     # Token count of 1 message should exceed threshold of 1
-    def token_counter(msgs):
+    def token_counter(_msgs):
         return 2
 
     middleware.token_counter = token_counter
@@ -721,9 +733,11 @@ async def test_summarization_middleware_async_error_handling() -> None:
     """Test async summary creation with errors."""
 
     class ErrorAsyncModel(BaseChatModel):
+        @override
         def _generate(self, messages, **kwargs):
             return ChatResult(generations=[ChatGeneration(message=AIMessage(content="Summary"))])
 
+        @override
         async def _agenerate(self, messages, **kwargs):
             msg = "Async model error"
             raise ValueError(msg)

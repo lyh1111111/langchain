@@ -7,7 +7,7 @@ from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.tools import tool
 from langgraph.runtime import Runtime
 from syrupy.assertion import SnapshotAssertion
-from typing_extensions import NotRequired
+from typing_extensions import NotRequired, override
 
 from langchain.agents.factory import _get_can_jump_to, create_agent
 from langchain.agents.middleware.types import (
@@ -42,7 +42,7 @@ def test_before_model_decorator() -> None:
     @before_model(
         state_schema=CustomState, tools=[test_tool], can_jump_to=["end"], name="CustomBeforeModel"
     )
-    def custom_before_model(state: CustomState, runtime: Runtime) -> dict[str, Any]:
+    def custom_before_model(*_args: Any, **_kwargs: Any) -> dict[str, Any]:
         return {"jump_to": "end"}
 
     assert isinstance(custom_before_model, AgentMiddleware)
@@ -64,7 +64,7 @@ def test_after_model_decorator() -> None:
         can_jump_to=["model", "end"],
         name="CustomAfterModel",
     )
-    def custom_after_model(state: CustomState, runtime: Runtime) -> dict[str, Any]:
+    def custom_after_model(*_args: Any, **_kwargs: Any) -> dict[str, Any]:
         return {"jump_to": "model"}
 
     # Verify all options were applied
@@ -121,7 +121,7 @@ def test_all_decorators_integration() -> None:
     call_order = []
 
     @before_model
-    def track_before(state: AgentState, runtime: Runtime) -> None:
+    def track_before(*_args: Any, **_kwargs: Any) -> None:
         call_order.append("before")
 
     @wrap_model_call
@@ -130,7 +130,7 @@ def test_all_decorators_integration() -> None:
         return handler(request)
 
     @after_model
-    def track_after(state: AgentState, runtime: Runtime) -> None:
+    def track_after(*_args: Any, **_kwargs: Any) -> None:
         call_order.append("after")
 
     agent = create_agent(
@@ -146,7 +146,7 @@ def test_decorators_use_function_names_as_default() -> None:
     """Test that decorators use function names as default middleware names."""
 
     @before_model
-    def my_before_hook(state: AgentState, runtime: Runtime) -> None:
+    def my_before_hook(*_args: Any, **_kwargs: Any) -> None:
         return None
 
     @wrap_model_call
@@ -154,7 +154,7 @@ def test_decorators_use_function_names_as_default() -> None:
         return handler(request)
 
     @after_model
-    def my_after_hook(state: AgentState, runtime: Runtime) -> None:
+    def my_after_hook(*_args: Any, **_kwargs: Any) -> None:
         return None
 
     # Verify that function names are used as middleware class names
@@ -168,12 +168,14 @@ def test_hook_config_decorator_on_class_method() -> None:
 
     class JumpMiddleware(AgentMiddleware):
         @hook_config(can_jump_to=["end", "model"])
+        @override
         def before_model(self, state: AgentState, runtime: Runtime) -> dict[str, Any] | None:
             if len(state["messages"]) > 5:
                 return {"jump_to": "end"}
             return None
 
         @hook_config(can_jump_to=["tools"])
+        @override
         def after_model(self, state: AgentState, runtime: Runtime) -> dict[str, Any] | None:
             return {"jump_to": "tools"}
 
@@ -186,7 +188,7 @@ def test_can_jump_to_with_before_model_decorator() -> None:
     """Test can_jump_to parameter used with before_model decorator."""
 
     @before_model(can_jump_to=["end"])
-    def conditional_before(state: AgentState, runtime: Runtime) -> dict[str, Any] | None:
+    def conditional_before(state: AgentState, *_args: Any, **_kwargs: Any) -> dict[str, Any] | None:
         if len(state["messages"]) > 3:
             return {"jump_to": "end"}
         return None
@@ -200,7 +202,7 @@ def test_can_jump_to_with_after_model_decorator() -> None:
     """Test can_jump_to parameter used with after_model decorator."""
 
     @after_model(can_jump_to=["model", "end"])
-    def conditional_after(state: AgentState, runtime: Runtime) -> dict[str, Any] | None:
+    def conditional_after(state: AgentState, *_args: Any, **_kwargs: Any) -> dict[str, Any] | None:
         if state["messages"][-1].content == "retry":
             return {"jump_to": "model"}
         return None
@@ -218,7 +220,7 @@ def test_can_jump_to_integration() -> None:
     calls = []
 
     @before_model(can_jump_to=["end"])
-    def early_exit(state: AgentState, runtime: Runtime) -> dict[str, Any] | None:
+    def early_exit(state: AgentState, *_args: Any, **_kwargs: Any) -> dict[str, Any] | None:
         calls.append("early_exit")
         if state["messages"][0].content == "exit":
             return {"jump_to": "end"}
@@ -246,7 +248,7 @@ def test_async_before_model_decorator() -> None:
     """Test before_model decorator with async function."""
 
     @before_model(state_schema=CustomState, tools=[test_tool], name="AsyncBeforeModel")
-    async def async_before_model(state: CustomState, runtime: Runtime) -> dict[str, Any]:
+    async def async_before_model(*_args: Any, **_kwargs: Any) -> dict[str, Any]:
         return {"custom_field": "async_value"}
 
     assert isinstance(async_before_model, AgentMiddleware)
@@ -259,7 +261,7 @@ def test_async_after_model_decorator() -> None:
     """Test after_model decorator with async function."""
 
     @after_model(state_schema=CustomState, tools=[test_tool], name="AsyncAfterModel")
-    async def async_after_model(state: CustomState, runtime: Runtime) -> dict[str, Any]:
+    async def async_after_model(*_args: Any, **_kwargs: Any) -> dict[str, Any]:
         return {"custom_field": "async_value"}
 
     assert isinstance(async_after_model, AgentMiddleware)
@@ -285,11 +287,11 @@ def test_mixed_sync_async_decorators() -> None:
     """Test decorators with both sync and async functions."""
 
     @before_model(name="MixedBeforeModel")
-    def sync_before(state: AgentState, runtime: Runtime) -> None:
+    def sync_before(*_args: Any, **_kwargs: Any) -> None:
         return None
 
     @before_model(name="MixedBeforeModel")
-    async def async_before(state: AgentState, runtime: Runtime) -> None:
+    async def async_before(*_args: Any, **_kwargs: Any) -> None:
         return None
 
     @wrap_model_call(name="MixedOnModelCall")
@@ -312,7 +314,7 @@ async def test_async_decorators_integration() -> None:
     call_order = []
 
     @before_model
-    async def track_async_before(state: AgentState, runtime: Runtime) -> None:
+    async def track_async_before(*_args: Any, **_kwargs: Any) -> None:
         call_order.append("async_before")
 
     @wrap_model_call
@@ -321,7 +323,7 @@ async def test_async_decorators_integration() -> None:
         return await handler(request)
 
     @after_model
-    async def track_async_after(state: AgentState, runtime: Runtime) -> None:
+    async def track_async_after(*_args: Any, **_kwargs: Any) -> None:
         call_order.append("async_after")
 
     agent = create_agent(
@@ -339,11 +341,11 @@ async def test_mixed_sync_async_decorators_integration() -> None:
     call_order = []
 
     @before_model
-    def track_sync_before(state: AgentState, runtime: Runtime) -> None:
+    def track_sync_before(*_args: Any, **_kwargs: Any) -> None:
         call_order.append("sync_before")
 
     @before_model
-    async def track_async_before(state: AgentState, runtime: Runtime) -> None:
+    async def track_async_before(*_args: Any, **_kwargs: Any) -> None:
         call_order.append("async_before")
 
     @wrap_model_call
@@ -357,11 +359,11 @@ async def test_mixed_sync_async_decorators_integration() -> None:
         return await handler(request)
 
     @after_model
-    async def track_async_after(state: AgentState, runtime: Runtime) -> None:
+    async def track_async_after(*_args: Any, **_kwargs: Any) -> None:
         call_order.append("async_after")
 
     @after_model
-    def track_sync_after(state: AgentState, runtime: Runtime) -> None:
+    def track_sync_after(*_args: Any, **_kwargs: Any) -> None:
         call_order.append("sync_after")
 
     agent = create_agent(
@@ -395,7 +397,7 @@ def test_async_before_model_preserves_can_jump_to() -> None:
 
     @before_model(can_jump_to=["end"])
     async def async_conditional_before(
-        state: AgentState, runtime: Runtime
+        state: AgentState, *_args: Any, **_kwargs: Any
     ) -> dict[str, Any] | None:
         if len(state["messages"]) > 3:
             return {"jump_to": "end"}
@@ -412,7 +414,9 @@ def test_async_after_model_preserves_can_jump_to() -> None:
     """Test that can_jump_to metadata is preserved for async after_model functions."""
 
     @after_model(can_jump_to=["model", "end"])
-    async def async_conditional_after(state: AgentState, runtime: Runtime) -> dict[str, Any] | None:
+    async def async_conditional_after(
+        state: AgentState, *_args: Any, **_kwargs: Any
+    ) -> dict[str, Any] | None:
         if state["messages"][-1].content == "retry":
             return {"jump_to": "model"}
         return None
@@ -430,7 +434,9 @@ async def test_async_can_jump_to_integration() -> None:
     calls = []
 
     @before_model(can_jump_to=["end"])
-    async def async_early_exit(state: AgentState, runtime: Runtime) -> dict[str, Any] | None:
+    async def async_early_exit(
+        state: AgentState, *_args: Any, **_kwargs: Any
+    ) -> dict[str, Any] | None:
         calls.append("async_early_exit")
         if state["messages"][0].content == "exit":
             return {"jump_to": "end"}
@@ -472,6 +478,7 @@ def test_get_can_jump_to_only_overridden_methods() -> None:
     # Middleware with only sync method overridden
     class SyncOnlyMiddleware(AgentMiddleware):
         @hook_config(can_jump_to=["end"])
+        @override
         def before_model(self, state: AgentState, runtime: Runtime) -> dict[str, Any] | None:
             return None
 
@@ -484,6 +491,7 @@ def test_get_can_jump_to_only_overridden_methods() -> None:
     # Middleware with only async method overridden
     class AsyncOnlyMiddleware(AgentMiddleware):
         @hook_config(can_jump_to=["model"])
+        @override
         async def aafter_model(self, state: AgentState, runtime: Runtime) -> dict[str, Any] | None:
             return None
 
@@ -503,7 +511,9 @@ def test_async_middleware_with_can_jump_to_graph_snapshot(snapshot: SnapshotAsse
 
     # Test 1: Async before_model with can_jump_to
     @before_model(can_jump_to=["end"])
-    async def async_before_with_jump(state: AgentState, runtime: Runtime) -> dict[str, Any] | None:
+    async def async_before_with_jump(
+        state: AgentState, *_args: Any, **_kwargs: Any
+    ) -> dict[str, Any] | None:
         if len(state["messages"]) > 5:
             return {"jump_to": "end"}
         return None
@@ -516,7 +526,9 @@ def test_async_middleware_with_can_jump_to_graph_snapshot(snapshot: SnapshotAsse
 
     # Test 2: Async after_model with can_jump_to
     @after_model(can_jump_to=["model", "end"])
-    async def async_after_with_jump(state: AgentState, runtime: Runtime) -> dict[str, Any] | None:
+    async def async_after_with_jump(
+        state: AgentState, *_args: Any, **_kwargs: Any
+    ) -> dict[str, Any] | None:
         if state["messages"][-1].content == "retry":
             return {"jump_to": "model"}
         return None
@@ -529,11 +541,11 @@ def test_async_middleware_with_can_jump_to_graph_snapshot(snapshot: SnapshotAsse
 
     # Test 3: Multiple async middleware with can_jump_to
     @before_model(can_jump_to=["end"])
-    async def async_before_early_exit(state: AgentState, runtime: Runtime) -> dict[str, Any] | None:
+    async def async_before_early_exit(*_args: Any, **_kwargs: Any) -> dict[str, Any] | None:
         return None
 
     @after_model(can_jump_to=["model"])
-    async def async_after_retry(state: AgentState, runtime: Runtime) -> dict[str, Any] | None:
+    async def async_after_retry(*_args: Any, **_kwargs: Any) -> dict[str, Any] | None:
         return None
 
     agent_multiple_async = create_agent(
@@ -545,11 +557,11 @@ def test_async_middleware_with_can_jump_to_graph_snapshot(snapshot: SnapshotAsse
 
     # Test 4: Mixed sync and async middleware with can_jump_to
     @before_model(can_jump_to=["end"])
-    def sync_before_with_jump(state: AgentState, runtime: Runtime) -> dict[str, Any] | None:
+    def sync_before_with_jump(*_args: Any, **_kwargs: Any) -> dict[str, Any] | None:
         return None
 
     @after_model(can_jump_to=["model", "end"])
-    async def async_after_with_jumps(state: AgentState, runtime: Runtime) -> dict[str, Any] | None:
+    async def async_after_with_jumps(*_args: Any, **_kwargs: Any) -> dict[str, Any] | None:
         return None
 
     agent_mixed = create_agent(
@@ -564,7 +576,7 @@ def test_dynamic_prompt_decorator() -> None:
     """Test dynamic_prompt decorator with basic usage."""
 
     @dynamic_prompt
-    def my_prompt(request: ModelRequest) -> str:
+    def my_prompt(*_args: Any, **_kwargs: Any) -> str:
         return "Dynamic test prompt"
 
     assert isinstance(my_prompt, AgentMiddleware)
@@ -623,7 +635,7 @@ def test_dynamic_prompt_integration() -> None:
     prompt_calls = 0
 
     @dynamic_prompt
-    def context_aware_prompt(request: ModelRequest) -> str:
+    def context_aware_prompt(*_args: Any, **_kwargs: Any) -> str:
         nonlocal prompt_calls
         prompt_calls += 1
         return "you are a helpful assistant."
@@ -641,7 +653,7 @@ async def test_async_dynamic_prompt_decorator() -> None:
     """Test dynamic_prompt decorator with async function."""
 
     @dynamic_prompt
-    async def async_prompt(request: ModelRequest) -> str:
+    async def async_prompt(*_args: Any, **_kwargs: Any) -> str:
         return "Async dynamic prompt"
 
     assert isinstance(async_prompt, AgentMiddleware)
@@ -655,7 +667,7 @@ async def test_async_dynamic_prompt_integration() -> None:
     prompt_calls = 0
 
     @dynamic_prompt
-    async def async_context_prompt(request: ModelRequest) -> str:
+    async def async_context_prompt(*_args: Any, **_kwargs: Any) -> str:
         nonlocal prompt_calls
         prompt_calls += 1
         return "Async assistant."
@@ -672,7 +684,7 @@ def test_dynamic_prompt_overwrites_system_prompt() -> None:
     """Test that dynamic_prompt overwrites the original system_prompt."""
 
     @dynamic_prompt
-    def override_prompt(request: ModelRequest) -> str:
+    def override_prompt(*_args: Any, **_kwargs: Any) -> str:
         return "Overridden prompt."
 
     agent = create_agent(
@@ -690,11 +702,11 @@ def test_dynamic_prompt_multiple_in_sequence() -> None:
     """Test multiple dynamic_prompt decorators in sequence (last wins)."""
 
     @dynamic_prompt
-    def first_prompt(request: ModelRequest) -> str:
+    def first_prompt(*_args: Any, **_kwargs: Any) -> str:
         return "First prompt."
 
     @dynamic_prompt
-    def second_prompt(request: ModelRequest) -> str:
+    def second_prompt(*_args: Any, **_kwargs: Any) -> str:
         return "Second prompt."
 
     # When used together, the last middleware in the list should win
@@ -718,7 +730,7 @@ def test_async_dynamic_prompt_skipped_on_sync_invoke() -> None:
     calls = []
 
     @dynamic_prompt
-    async def async_only_prompt(request: ModelRequest) -> str:
+    async def async_only_prompt(*_args: Any, **_kwargs: Any) -> str:
         calls.append("async_prompt")
         return "Async prompt"
 
@@ -742,7 +754,7 @@ async def test_sync_dynamic_prompt_on_async_invoke() -> None:
     calls = []
 
     @dynamic_prompt
-    def sync_prompt(request: ModelRequest) -> str:
+    def sync_prompt(*_args: Any, **_kwargs: Any) -> str:
         calls.append("sync_prompt")
         return "Sync prompt"
 

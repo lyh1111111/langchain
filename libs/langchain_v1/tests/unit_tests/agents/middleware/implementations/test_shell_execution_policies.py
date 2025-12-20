@@ -111,7 +111,7 @@ def test_host_policy_uses_preexec_on_macos(monkeypatch: pytest.MonkeyPatch, tmp_
     class DummyProcess:
         pid = 4321
 
-    def fake_launch(command, *, env, cwd, preexec_fn, start_new_session):
+    def fake_launch(*_args: Any, preexec_fn, start_new_session, **_kwargs: Any) -> DummyProcess:
         captured["preexec_fn"] = preexec_fn
         captured["start_new_session"] = start_new_session
         return DummyProcess()
@@ -146,7 +146,7 @@ def test_host_policy_respects_process_group_flag(
     class DummyProcess:
         pid = 1111
 
-    def fake_launch(command, *, env, cwd, preexec_fn, start_new_session):
+    def fake_launch(*_args: Any, start_new_session, **_kwargs: Any) -> DummyProcess:
         recorded["start_new_session"] = start_new_session
         return DummyProcess()
 
@@ -169,7 +169,7 @@ def test_host_policy_falls_back_to_rlimit_data(
     class DummyProcess:
         pid = 2222
 
-    def fake_launch(command, *, env, cwd, preexec_fn, start_new_session):
+    def fake_launch(*_args: Any, **_kwargs: Any) -> DummyProcess:
         return DummyProcess()
 
     monkeypatch.setattr(_execution, "_launch_subprocess", fake_launch)
@@ -285,7 +285,7 @@ def test_docker_policy_spawns_docker_run(monkeypatch, tmp_path: Path) -> None:
     class DummyProcess:
         pass
 
-    def fake_launch(command, *, env, cwd, preexec_fn, start_new_session):
+    def fake_launch(command, *, env, cwd, start_new_session, **_kwargs: Any):
         recorded["command"] = list(command)
         assert cwd == tmp_path
         assert "PATH" in env  # host environment should retain system PATH
@@ -340,7 +340,7 @@ def test_docker_policy_skips_mount_for_temp_workspace(
     class DummyProcess:
         pass
 
-    def fake_launch(command, *, env, cwd, preexec_fn, start_new_session):
+    def fake_launch(command, *, cwd, **_kwargs: Any):
         recorded["command"] = list(command)
         assert cwd == workspace
         return DummyProcess()
@@ -382,7 +382,7 @@ def test_docker_policy_read_only_and_user(monkeypatch: pytest.MonkeyPatch, tmp_p
     class DummyProcess:
         pass
 
-    def fake_launch(command, *, env, cwd, preexec_fn, start_new_session):
+    def fake_launch(command, **_kwargs: Any):
         recorded["command"] = list(command)
         return DummyProcess()
 
