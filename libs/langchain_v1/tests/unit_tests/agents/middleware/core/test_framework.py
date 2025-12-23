@@ -9,6 +9,7 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import InMemorySaver
 from pydantic import BaseModel, Field
 from syrupy.assertion import SnapshotAssertion
+from typing_extensions import override
 
 from langchain.agents.factory import create_agent
 from langchain.agents.middleware.types import (
@@ -26,16 +27,18 @@ from tests.unit_tests.agents.messages import _AnyIdHumanMessage, _AnyIdToolMessa
 from tests.unit_tests.agents.model import FakeToolCallingModel
 
 
+@pytest.mark.usefixtures("snapshot")
 def test_create_agent_invoke(
-    snapshot: SnapshotAssertion,
     sync_checkpointer: BaseCheckpointSaver,
 ):
     calls = []
 
     class NoopSeven(AgentMiddleware):
+        @override
         def before_model(self, state, runtime):
             calls.append("NoopSeven.before_model")
 
+        @override
         def wrap_model_call(
             self,
             request: ModelRequest,
@@ -44,13 +47,16 @@ def test_create_agent_invoke(
             calls.append("NoopSeven.wrap_model_call")
             return handler(request)
 
+        @override
         def after_model(self, state, runtime):
             calls.append("NoopSeven.after_model")
 
     class NoopEight(AgentMiddleware):
+        @override
         def before_model(self, state, runtime):
             calls.append("NoopEight.before_model")
 
+        @override
         def wrap_model_call(
             self,
             request: ModelRequest,
@@ -59,6 +65,7 @@ def test_create_agent_invoke(
             calls.append("NoopEight.wrap_model_call")
             return handler(request)
 
+        @override
         def after_model(self, state, runtime):
             calls.append("NoopEight.after_model")
 
@@ -134,9 +141,11 @@ def test_create_agent_jump(
     calls = []
 
     class NoopSeven(AgentMiddleware):
+        @override
         def before_model(self, state, runtime):
             calls.append("NoopSeven.before_model")
 
+        @override
         def wrap_model_call(
             self,
             request: ModelRequest,
@@ -145,15 +154,18 @@ def test_create_agent_jump(
             calls.append("NoopSeven.wrap_model_call")
             return handler(request)
 
+        @override
         def after_model(self, state, runtime):
             calls.append("NoopSeven.after_model")
 
     class NoopEight(AgentMiddleware):
         @hook_config(can_jump_to=["end"])
+        @override
         def before_model(self, state, runtime) -> dict[str, Any]:
             calls.append("NoopEight.before_model")
             return {"jump_to": "end"}
 
+        @override
         def wrap_model_call(
             self,
             request: ModelRequest,
@@ -162,6 +174,7 @@ def test_create_agent_jump(
             calls.append("NoopEight.wrap_model_call")
             return handler(request)
 
+        @override
         def after_model(self, state, runtime):
             calls.append("NoopEight.after_model")
 
@@ -214,14 +227,17 @@ def test_agent_graph_with_jump_to_end_as_after_agent(snapshot: SnapshotAssertion
 
     class NoopZero(AgentMiddleware):
         @hook_config(can_jump_to=["end"])
+        @override
         def before_agent(self, state, runtime) -> None:
             return None
 
     class NoopOne(AgentMiddleware):
+        @override
         def after_agent(self, state, runtime) -> None:
             return None
 
     class NoopTwo(AgentMiddleware):
+        @override
         def after_agent(self, state, runtime) -> None:
             return None
 
@@ -376,9 +392,11 @@ def test_runtime_injected_into_middleware() -> None:
     from langgraph.runtime import Runtime
 
     class CustomMiddleware(AgentMiddleware):
+        @override
         def before_model(self, state: AgentState, runtime: Runtime) -> None:
             assert runtime is not None
 
+        @override
         def wrap_model_call(
             self,
             request: ModelRequest,
@@ -387,6 +405,7 @@ def test_runtime_injected_into_middleware() -> None:
             assert request.runtime is not None
             return handler(request)
 
+        @override
         def after_model(self, state: AgentState, runtime: Runtime) -> None:
             assert runtime is not None
 
@@ -407,6 +426,7 @@ def test_state_tool(
     state: Annotated[CustomState, InjectedState], tool_call_id: Annotated[str, InjectedToolCallId]
 ) -> str:
     """Test tool that accesses injected state."""
+    _ = tool_call_id
     assert "custom_state" in state
     return "success"
 
@@ -495,12 +515,15 @@ def test_create_agent_sync_invoke_with_mixed_middleware() -> None:
     calls = []
 
     class MixedMiddleware(AgentMiddleware):
+        @override
         def before_model(self, state, runtime) -> None:
             calls.append("MixedMiddleware.before_model")
 
+        @override
         async def abefore_model(self, state, runtime) -> None:
             calls.append("MixedMiddleware.abefore_model")
 
+        @override
         def wrap_model_call(
             self,
             request: ModelRequest,
@@ -509,6 +532,7 @@ def test_create_agent_sync_invoke_with_mixed_middleware() -> None:
             calls.append("MixedMiddleware.wrap_model_call")
             return handler(request)
 
+        @override
         async def awrap_model_call(
             self,
             request: ModelRequest,
@@ -545,9 +569,11 @@ async def test_create_agent_async_invoke() -> None:
     calls = []
 
     class AsyncMiddleware(AgentMiddleware):
+        @override
         async def abefore_model(self, state, runtime) -> None:
             calls.append("AsyncMiddleware.abefore_model")
 
+        @override
         async def awrap_model_call(
             self,
             request: ModelRequest,
@@ -557,6 +583,7 @@ async def test_create_agent_async_invoke() -> None:
             request.messages.append(HumanMessage("async middleware message"))
             return await handler(request)
 
+        @override
         async def aafter_model(self, state, runtime) -> None:
             calls.append("AsyncMiddleware.aafter_model")
 
@@ -608,9 +635,11 @@ async def test_create_agent_async_invoke_multiple_middleware() -> None:
     calls = []
 
     class AsyncMiddlewareOne(AgentMiddleware):
+        @override
         async def abefore_model(self, state, runtime) -> None:
             calls.append("AsyncMiddlewareOne.abefore_model")
 
+        @override
         async def awrap_model_call(
             self,
             request: ModelRequest,
@@ -619,13 +648,16 @@ async def test_create_agent_async_invoke_multiple_middleware() -> None:
             calls.append("AsyncMiddlewareOne.awrap_model_call")
             return await handler(request)
 
+        @override
         async def aafter_model(self, state, runtime) -> None:
             calls.append("AsyncMiddlewareOne.aafter_model")
 
     class AsyncMiddlewareTwo(AgentMiddleware):
+        @override
         async def abefore_model(self, state, runtime) -> None:
             calls.append("AsyncMiddlewareTwo.abefore_model")
 
+        @override
         async def awrap_model_call(
             self,
             request: ModelRequest,
@@ -634,6 +666,7 @@ async def test_create_agent_async_invoke_multiple_middleware() -> None:
             calls.append("AsyncMiddlewareTwo.awrap_model_call")
             return await handler(request)
 
+        @override
         async def aafter_model(self, state, runtime) -> None:
             calls.append("AsyncMiddlewareTwo.aafter_model")
 
@@ -663,11 +696,13 @@ async def test_create_agent_async_jump() -> None:
     calls = []
 
     class AsyncMiddlewareOne(AgentMiddleware):
+        @override
         async def abefore_model(self, state, runtime) -> None:
             calls.append("AsyncMiddlewareOne.abefore_model")
 
     class AsyncMiddlewareTwo(AgentMiddleware):
         @hook_config(can_jump_to=["end"])
+        @override
         async def abefore_model(self, state, runtime) -> dict[str, Any]:
             calls.append("AsyncMiddlewareTwo.abefore_model")
             return {"jump_to": "end"}
@@ -702,9 +737,11 @@ async def test_create_agent_mixed_sync_async_middleware_async_invoke() -> None:
     calls = []
 
     class MostlySyncMiddleware(AgentMiddleware):
+        @override
         def before_model(self, state, runtime) -> None:
             calls.append("MostlySyncMiddleware.before_model")
 
+        @override
         def wrap_model_call(
             self,
             request: ModelRequest,
@@ -713,6 +750,7 @@ async def test_create_agent_mixed_sync_async_middleware_async_invoke() -> None:
             calls.append("MostlySyncMiddleware.wrap_model_call")
             return handler(request)
 
+        @override
         async def awrap_model_call(
             self,
             request: ModelRequest,
@@ -721,13 +759,16 @@ async def test_create_agent_mixed_sync_async_middleware_async_invoke() -> None:
             calls.append("MostlySyncMiddleware.awrap_model_call")
             return await handler(request)
 
+        @override
         def after_model(self, state, runtime) -> None:
             calls.append("MostlySyncMiddleware.after_model")
 
     class AsyncMiddleware(AgentMiddleware):
+        @override
         async def abefore_model(self, state, runtime) -> None:
             calls.append("AsyncMiddleware.abefore_model")
 
+        @override
         async def awrap_model_call(
             self,
             request: ModelRequest,
@@ -736,6 +777,7 @@ async def test_create_agent_mixed_sync_async_middleware_async_invoke() -> None:
             calls.append("AsyncMiddleware.awrap_model_call")
             return await handler(request)
 
+        @override
         async def aafter_model(self, state, runtime) -> None:
             calls.append("AsyncMiddleware.aafter_model")
 
@@ -781,28 +823,32 @@ class TestAgentMiddlewareHooks:
             if hook_type == "before":
 
                 @before_agent
-                async def log_hook(state: AgentState, runtime) -> dict[str, Any] | None:
+                async def log_hook(
+                    state: AgentState, *_args: Any, **_kwargs: Any
+                ) -> dict[str, Any] | None:
                     execution_log.append(f"{hook_type}_agent_called")
                     execution_log.append(f"message_count: {len(state['messages'])}")
                     return None
             else:
 
                 @after_agent
-                async def log_hook(state: AgentState, runtime) -> dict[str, Any] | None:
+                async def log_hook(
+                    state: AgentState, *_args: Any, **_kwargs: Any
+                ) -> dict[str, Any] | None:
                     execution_log.append(f"{hook_type}_agent_called")
                     execution_log.append(f"message_count: {len(state['messages'])}")
                     return None
         elif hook_type == "before":
 
             @before_agent
-            def log_hook(state: AgentState, runtime) -> dict[str, Any] | None:
+            def log_hook(state: AgentState, *_args: Any, **_kwargs: Any) -> dict[str, Any] | None:
                 execution_log.append(f"{hook_type}_agent_called")
                 execution_log.append(f"message_count: {len(state['messages'])}")
                 return None
         else:
 
             @after_agent
-            def log_hook(state: AgentState, runtime) -> dict[str, Any] | None:
+            def log_hook(state: AgentState, *_args: Any, **_kwargs: Any) -> dict[str, Any] | None:
                 execution_log.append(f"{hook_type}_agent_called")
                 execution_log.append(f"message_count: {len(state['messages'])}")
                 return None
@@ -829,11 +875,13 @@ class TestAgentMiddlewareHooks:
         if is_async:
 
             class CustomMiddleware(AgentMiddleware):
+                @override
                 async def abefore_agent(self, state: AgentState, runtime) -> dict[str, Any] | None:
                     if hook_type == "before":
                         execution_log.append("hook_called")
                     return None
 
+                @override
                 async def aafter_agent(self, state: AgentState, runtime) -> dict[str, Any] | None:
                     if hook_type == "after":
                         execution_log.append("hook_called")
@@ -841,11 +889,13 @@ class TestAgentMiddlewareHooks:
         else:
 
             class CustomMiddleware(AgentMiddleware):
+                @override
                 def before_agent(self, state: AgentState, runtime) -> dict[str, Any] | None:
                     if hook_type == "before":
                         execution_log.append("hook_called")
                     return None
 
+                @override
                 def after_agent(self, state: AgentState, runtime) -> dict[str, Any] | None:
                     if hook_type == "after":
                         execution_log.append("hook_called")
@@ -878,20 +928,20 @@ class TestAgentHooksCombined:
         if is_async:
 
             @before_agent
-            async def log_before(state: AgentState, runtime) -> None:
+            async def log_before(*_args: Any, **_kwargs: Any) -> None:
                 execution_log.append("before")
 
             @after_agent
-            async def log_after(state: AgentState, runtime) -> None:
+            async def log_after(*_args: Any, **_kwargs: Any) -> None:
                 execution_log.append("after")
         else:
 
             @before_agent
-            def log_before(state: AgentState, runtime) -> None:
+            def log_before(*_args: Any, **_kwargs: Any) -> None:
                 execution_log.append("before")
 
             @after_agent
-            def log_after(state: AgentState, runtime) -> None:
+            def log_after(*_args: Any, **_kwargs: Any) -> None:
                 execution_log.append("after")
 
         from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
@@ -913,7 +963,7 @@ class TestAgentHooksCombined:
         from langchain.agents.middleware import before_agent
 
         @before_agent
-        def modify_in_before(state: AgentState, runtime) -> dict[str, Any]:
+        def modify_in_before(*_args: Any, **_kwargs: Any) -> dict[str, Any]:
             return {"messages": [HumanMessage("Added by before_agent")]}
 
         model = GenericFakeChatModel(messages=iter([AIMessage(content="Response")]))
@@ -932,19 +982,19 @@ class TestAgentHooksCombined:
         execution_log = []
 
         @before_agent
-        def before_one(state: AgentState, runtime) -> None:
+        def before_one(*_args: Any, **_kwargs: Any) -> None:
             execution_log.append("before_1")
 
         @before_agent
-        def before_two(state: AgentState, runtime) -> None:
+        def before_two(*_args: Any, **_kwargs: Any) -> None:
             execution_log.append("before_2")
 
         @after_agent
-        def after_one(state: AgentState, runtime) -> None:
+        def after_one(*_args: Any, **_kwargs: Any) -> None:
             execution_log.append("after_1")
 
         @after_agent
-        def after_two(state: AgentState, runtime) -> None:
+        def after_two(*_args: Any, **_kwargs: Any) -> None:
             execution_log.append("after_2")
 
         model = GenericFakeChatModel(messages=iter([AIMessage(content="Response")]))
@@ -978,19 +1028,19 @@ class TestAgentHooksCombined:
             return f"Result for: {query}"
 
         @before_agent
-        def log_before_agent(state: AgentState, runtime) -> None:
+        def log_before_agent(*_args: Any, **_kwargs: Any) -> None:
             execution_log.append("before_agent")
 
         @before_model
-        def log_before_model(state: AgentState, runtime) -> None:
+        def log_before_model(*_args: Any, **_kwargs: Any) -> None:
             execution_log.append("before_model")
 
         @after_agent
-        def log_after_agent(state: AgentState, runtime) -> None:
+        def log_after_agent(*_args: Any, **_kwargs: Any) -> None:
             execution_log.append("after_agent")
 
         @after_model
-        def log_after_model(state: AgentState, runtime) -> None:
+        def log_after_model(*_args: Any, **_kwargs: Any) -> None:
             execution_log.append("after_model")
 
         # Model will call a tool twice, then respond with final answer

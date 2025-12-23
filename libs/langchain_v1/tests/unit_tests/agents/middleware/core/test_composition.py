@@ -28,7 +28,7 @@ def create_test_request(**kwargs):
 def create_mock_base_handler(content="test"):
     """Helper to create a base handler that returns `ModelResponse`."""
 
-    def mock_base_handler(req):
+    def mock_base_handler(_req):
         return ModelResponse(result=[AIMessage(content=content)], structured_response=None)
 
     return mock_base_handler
@@ -145,7 +145,7 @@ class TestChainModelCallHandlers:
 
         call_count = {"value": 0}
 
-        def mock_base_handler(req):
+        def mock_base_handler(_req):
             call_count["value"] += 1
             if call_count["value"] < 3:
                 msg = "fail"
@@ -174,7 +174,7 @@ class TestChainModelCallHandlers:
         composed = _chain_model_call_handlers([outer_error_handler, inner_passthrough])
         assert composed is not None
 
-        def mock_base_handler(req):
+        def mock_base_handler(_req):
             msg = "Model failed"
             raise ValueError(msg)
 
@@ -259,7 +259,7 @@ class TestChainModelCallHandlers:
 
         attempt = {"value": 0}
 
-        def mock_base_handler(req):
+        def mock_base_handler(_req):
             attempt["value"] += 1
             if attempt["value"] == 1:
                 msg = "fail"

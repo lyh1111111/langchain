@@ -5,6 +5,7 @@ focusing on the handler pattern (not generators).
 """
 
 from collections.abc import Callable
+from typing import Any
 
 from langchain_core.messages import HumanMessage, ToolCall, ToolMessage
 from langchain_core.tools import tool
@@ -274,7 +275,9 @@ def test_wrap_tool_call_short_circuit() -> None:
     handler_called = []
 
     @wrap_tool_call
-    def short_circuit(request: ToolCallRequest, handler: Callable) -> ToolMessage | Command:
+    def short_circuit(
+        request: ToolCallRequest, *_args: Any, **_kwargs: Any
+    ) -> ToolMessage | Command:
         # Don't call handler, return custom response directly
         handler_called.append(False)
         return ToolMessage(
@@ -594,7 +597,9 @@ def test_wrap_tool_call_inner_short_circuits() -> None:
         return response
 
     @wrap_tool_call(name="InnerShortCircuit")
-    def inner_short_circuit(request: ToolCallRequest, handler: Callable) -> ToolMessage | Command:
+    def inner_short_circuit(
+        request: ToolCallRequest, *_args: Any, **_kwargs: Any
+    ) -> ToolMessage | Command:
         call_log.append("inner_short_circuit")
         # Don't call handler, return custom response
         return ToolMessage(

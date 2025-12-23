@@ -4,13 +4,11 @@ from unittest.mock import patch
 
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, ToolCall, ToolMessage
-from langgraph.runtime import Runtime
 
 from langchain.agents.middleware.human_in_the_loop import (
     Action,
     HumanInTheLoopMiddleware,
 )
-from langchain.agents.middleware.types import AgentState
 
 
 def test_human_in_the_loop_middleware_initialization() -> None:
@@ -64,7 +62,7 @@ def test_human_in_the_loop_middleware_single_tool_accept() -> None:
     )
     state = {"messages": [HumanMessage(content="Hello"), ai_message]}
 
-    def mock_accept(requests):
+    def mock_accept(_requests):
         return {"decisions": [{"type": "approve"}]}
 
     with patch("langchain.agents.middleware.human_in_the_loop.interrupt", side_effect=mock_accept):
@@ -97,7 +95,7 @@ def test_human_in_the_loop_middleware_single_tool_edit() -> None:
     )
     state = {"messages": [HumanMessage(content="Hello"), ai_message]}
 
-    def mock_edit(requests):
+    def mock_edit(_requests):
         return {
             "decisions": [
                 {
@@ -131,7 +129,7 @@ def test_human_in_the_loop_middleware_single_tool_response() -> None:
     )
     state = {"messages": [HumanMessage(content="Hello"), ai_message]}
 
-    def mock_response(requests):
+    def mock_response(_requests):
         return {"decisions": [{"type": "reject", "message": "Custom response message"}]}
 
     with patch(
@@ -166,7 +164,7 @@ def test_human_in_the_loop_middleware_multiple_tools_mixed_responses() -> None:
     )
     state = {"messages": [HumanMessage(content="What's the weather?"), ai_message]}
 
-    def mock_mixed_responses(requests):
+    def mock_mixed_responses(_requests):
         return {
             "decisions": [
                 {"type": "approve"},
@@ -215,7 +213,7 @@ def test_human_in_the_loop_middleware_multiple_tools_edit_responses() -> None:
     )
     state = {"messages": [HumanMessage(content="What's the weather?"), ai_message]}
 
-    def mock_edit_responses(requests):
+    def mock_edit_responses(_requests):
         return {
             "decisions": [
                 {
@@ -262,7 +260,7 @@ def test_human_in_the_loop_middleware_edit_with_modified_args() -> None:
     )
     state = {"messages": [HumanMessage(content="Hello"), ai_message]}
 
-    def mock_edit_with_args(requests):
+    def mock_edit_with_args(_requests):
         return {
             "decisions": [
                 {
@@ -302,7 +300,7 @@ def test_human_in_the_loop_middleware_unknown_response_type() -> None:
     )
     state = {"messages": [HumanMessage(content="Hello"), ai_message]}
 
-    def mock_unknown(requests):
+    def mock_unknown(_requests):
         return {"decisions": [{"type": "unknown"}]}
 
     with (
@@ -333,7 +331,7 @@ def test_human_in_the_loop_middleware_disallowed_action() -> None:
     )
     state = {"messages": [HumanMessage(content="Hello"), ai_message]}
 
-    def mock_disallowed_action(requests):
+    def mock_disallowed_action(_requests):
         return {
             "decisions": [
                 {
@@ -380,7 +378,7 @@ def test_human_in_the_loop_middleware_mixed_auto_approved_and_interrupt() -> Non
     )
     state = {"messages": [HumanMessage(content="Hello"), ai_message]}
 
-    def mock_accept(requests):
+    def mock_accept(_requests):
         return {"decisions": [{"type": "approve"}]}
 
     with patch("langchain.agents.middleware.human_in_the_loop.interrupt", side_effect=mock_accept):
@@ -537,7 +535,7 @@ def test_human_in_the_loop_middleware_sequence_mismatch() -> None:
 def test_human_in_the_loop_middleware_description_as_callable() -> None:
     """Test that description field accepts both string and callable."""
 
-    def custom_description(tool_call: ToolCall, state: AgentState, runtime: Runtime) -> str:
+    def custom_description(tool_call: ToolCall, *_args: Any, **_kwargs: Any) -> str:
         """Generate a custom description."""
         return f"Custom: {tool_call['name']} with args {tool_call['args']}"
 
@@ -616,7 +614,7 @@ def test_human_in_the_loop_middleware_preserves_tool_call_order() -> None:
     )
     state = {"messages": [HumanMessage(content="Test"), ai_message]}
 
-    def mock_approve_all(requests):
+    def mock_approve_all(_requests):
         # Approve both interrupt tools (B and D)
         return {"decisions": [{"type": "approve"}, {"type": "approve"}]}
 
@@ -663,7 +661,7 @@ def test_human_in_the_loop_middleware_preserves_order_with_edits() -> None:
     )
     state = {"messages": [HumanMessage(content="Test"), ai_message]}
 
-    def mock_edit_responses(requests):
+    def mock_edit_responses(_requests):
         # Edit tool_b, approve tool_d
         return {
             "decisions": [
@@ -717,7 +715,7 @@ def test_human_in_the_loop_middleware_preserves_order_with_rejections() -> None:
     )
     state = {"messages": [HumanMessage(content="Test"), ai_message]}
 
-    def mock_mixed_responses(requests):
+    def mock_mixed_responses(_requests):
         # Reject tool_b, approve tool_d
         return {
             "decisions": [

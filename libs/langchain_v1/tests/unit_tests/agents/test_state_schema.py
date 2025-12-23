@@ -10,6 +10,7 @@ from typing import Any
 
 from langchain_core.messages import HumanMessage
 from langchain_core.tools import tool
+from typing_extensions import override
 
 from langchain.agents import create_agent
 from langchain.agents.middleware.types import AgentMiddleware, AgentState
@@ -117,6 +118,7 @@ def test_state_schema_with_middleware() -> None:
     class TestMiddleware(AgentMiddleware):
         state_schema = MiddlewareState
 
+        @override
         def before_model(self, state, runtime) -> dict[str, Any]:
             middleware_calls.append(state.get("middleware_data", ""))
             return {}

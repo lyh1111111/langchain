@@ -12,6 +12,7 @@ from langchain_core.messages import (
     ToolMessage,
 )
 from langgraph.runtime import Runtime
+from typing_extensions import override
 
 from langchain.agents.middleware.context_editing import (
     ClearToolUsesEdit,
@@ -23,6 +24,7 @@ from langchain.agents.middleware.types import AgentState, ModelRequest
 class _TokenCountingChatModel(FakeChatModel):
     """Fake chat model that counts tokens deterministically for tests."""
 
+    @override
     def get_num_tokens_from_messages(
         self,
         messages: list[MessageLikeRepresentation],

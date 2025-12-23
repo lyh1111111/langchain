@@ -12,6 +12,7 @@ import pytest
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage, HumanMessage
+from typing_extensions import override
 
 from langchain.agents import create_agent
 from langchain.agents.middleware.types import (
@@ -120,6 +121,7 @@ class TestRetryLogic:
         """Test middleware with maximum retry limit."""
 
         class AlwaysFailModel(GenericFakeChatModel):
+            @override
             def _generate(self, messages, **kwargs):
                 msg = "Always fails"
                 raise ValueError(msg)
@@ -159,6 +161,7 @@ class TestRetryLogic:
         class FailingModel(BaseChatModel):
             """Model that always fails."""
 
+            @override
             def _generate(self, messages, **kwargs):
                 msg = "Model error"
                 raise ValueError(msg)
@@ -182,6 +185,7 @@ class TestRetryLogic:
         class AlwaysFailingModel(BaseChatModel):
             """Model that always fails."""
 
+            @override
             def _generate(self, messages, **kwargs):
                 msg = "Always fails"
                 raise ValueError(msg)
@@ -297,6 +301,7 @@ class TestErrorHandling:
         """Test middleware that converts errors to successful responses."""
 
         class AlwaysFailModel(GenericFakeChatModel):
+            @override
             def _generate(self, messages, **kwargs):
                 msg = "Model error"
                 raise ValueError(msg)
@@ -321,6 +326,7 @@ class TestErrorHandling:
         """Test middleware that only handles specific errors."""
 
         class SpecificErrorModel(GenericFakeChatModel):
+            @override
             def _generate(self, messages, **kwargs):
                 msg = "Network error"
                 raise ConnectionError(msg)
@@ -367,6 +373,7 @@ class TestErrorHandling:
         call_log.clear()
 
         class AlwaysFailModel(GenericFakeChatModel):
+            @override
             def _generate(self, messages, **kwargs):
                 msg = "Model error"
                 raise ValueError(msg)
@@ -860,6 +867,7 @@ class TestWrapModelCallDecorator:
         """Test decorator for error recovery."""
 
         class AlwaysFailModel(GenericFakeChatModel):
+            @override
             def _generate(self, messages, **kwargs):
                 msg = "Model error"
                 raise ValueError(msg)
@@ -1180,9 +1188,11 @@ class TestSyncAsyncInterop:
         calls = []
 
         class MixedMiddleware(AgentMiddleware):
+            @override
             def before_model(self, state, runtime) -> None:
                 calls.append("MixedMiddleware.before_model")
 
+            @override
             async def abefore_model(self, state, runtime) -> None:
                 calls.append("MixedMiddleware.abefore_model")
 
